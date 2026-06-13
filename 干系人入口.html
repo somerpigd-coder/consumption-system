@@ -1,0 +1,1419 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>干系人分析 · 圈层关系画板</title>
+<style>
+:root{
+  --bg:#f7f9fc;
+  --panel:#ffffff;
+  --border:#dfe7f3;
+  --text:#12213f;
+  --muted:#6b7894;
+  --blue:#2f73ff;
+  --blue-2:#eaf2ff;
+  --green:#31a354;
+  --green-2:#edf8ef;
+  --orange:#ff9f43;
+  --orange-2:#fff3e6;
+  --red:#ef4444;
+  --yellow:#f59e0b;
+  --shadow:0 12px 30px rgba(25,45,90,.08);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+}
+.app{
+  width:100%;
+  min-height:100vh;
+}
+.topbar{
+  height:68px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 24px;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-weight:800;
+  font-size:25px;
+}
+.brand small{
+  font-size:15px;
+  font-weight:600;
+  color:#7a859f;
+  padding-left:8px;
+  border-left:1px solid #d7deeb;
+}
+.logo{
+  width:30px;height:30px;border-radius:9px;
+  background:linear-gradient(135deg,#2f73ff,#5ea1ff);
+  position:relative;
+}
+.logo:before,.logo:after{
+  content:"";position:absolute;border-radius:50%;background:white;opacity:.92;
+}
+.logo:before{width:9px;height:9px;left:6px;top:7px}
+.logo:after{width:14px;height:8px;right:5px;bottom:7px;border-radius:8px}
+.actions{display:flex;align-items:center;gap:12px}
+.btn{
+  border:1px solid var(--border);
+  background:#fff;
+  color:#263653;
+  border-radius:9px;
+  height:38px;
+  padding:0 14px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:600;
+}
+.btn:hover{border-color:#b8c8e6;background:#f8fbff}
+.btn.primary{
+  color:#fff;
+  border-color:var(--blue);
+  background:var(--blue);
+  box-shadow:0 8px 16px rgba(47,115,255,.22);
+}
+.btn.active{
+  color:#fff;
+  background:#1f65ee;
+  border-color:#1f65ee;
+  box-shadow:0 8px 16px rgba(47,115,255,.18);
+}
+.main{
+  height:calc(100vh - 68px);
+  display:grid;
+  grid-template-columns:250px minmax(680px,1fr) 330px;
+  gap:16px;
+  padding:16px;
+}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  box-shadow:0 6px 20px rgba(25,45,90,.035);
+  overflow:hidden;
+}
+.left{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  overflow:hidden;
+  min-height:0;
+}
+.left-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:16px;
+  overflow:hidden;
+}
+.left-card.flex{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.section-title{
+  font-size:19px;
+  font-weight:800;
+  margin:0 0 8px;
+}
+.help{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  color:#8a96ad;
+  font-size:13px;
+  margin-bottom:12px;
+}
+.role-list{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  flex:1;
+  min-height:0;
+  max-height:calc(100vh - 245px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-right:6px;
+}
+.role-item{
+  height:48px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:6px 10px;
+  cursor:grab;
+  transition:.15s;
+}
+.role-item:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 18px rgba(25,45,90,.08);
+  border-color:#b8c8e6;
+}
+.role-list::-webkit-scrollbar{
+  width:8px;
+}
+.role-list::-webkit-scrollbar-track{
+  background:#f2f5fa;
+  border-radius:999px;
+}
+.role-list::-webkit-scrollbar-thumb{
+  background:#c6d3e8;
+  border-radius:999px;
+}
+.role-list::-webkit-scrollbar-thumb:hover{
+  background:#9fb1d1;
+}
+.role-item:active{cursor:grabbing}
+.avatar{
+  width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(180deg,#f5f8ff,#e7efff);
+  border:1px solid #d7e2f7;
+  overflow:hidden;
+  flex:0 0 auto;
+  position:relative;
+}
+.avatar svg{width:100%;height:100%;display:block}
+.role-name{
+  flex:1;
+  font-size:15px;
+  font-weight:700;
+}
+.grip{
+  color:#8ea0bf;
+  letter-spacing:2px;
+  font-weight:900;
+}
+.legend{
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  padding:8px 2px;
+}
+.legend-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:14px;
+  color:#526078;
+}
+.dot{
+  width:20px;height:20px;border-radius:50%;
+  display:inline-block;
+}
+.dot.blue{background:#5b95ff;border:1px solid #2f73ff}
+.dot.green{background:#7ad081;border:1px solid #31a354}
+.dot.orange{background:#ffbf76;border:1px solid #ff9f43}
+.board-panel{
+  padding:18px 20px;
+  position:relative;
+  min-height:0;
+}
+.board-title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:18px;
+  font-weight:900;
+  margin:0 0 10px;
+}
+.board-title span{
+  font-size:13px;
+  color:#8a96ad;
+  font-weight:600;
+}
+#board{
+  position:relative;
+  height:calc(100vh - 132px);
+  min-height:620px;
+  border-radius:12px;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at center, rgba(47,115,255,.04), transparent 38%),
+    linear-gradient(#fff,#fff);
+}
+.ring{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  pointer-events:none;
+}
+.ring.r3{
+  width:min(760px,84%);
+  aspect-ratio:1;
+  border:1.5px solid rgba(255,159,67,.72);
+  background:rgba(255,159,67,.10);
+}
+.ring.r2{
+  width:min(600px,66%);
+  aspect-ratio:1;
+  border:1.5px solid rgba(49,163,84,.72);
+  background:rgba(49,163,84,.10);
+}
+.ring.r1{
+  width:min(430px,48%);
+  aspect-ratio:1;
+  border:1.5px solid rgba(47,115,255,.50);
+  background:rgba(47,115,255,.08);
+}
+.ring-label{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  padding:7px 17px;
+  border-radius:20px;
+  color:#fff;
+  font-weight:800;
+  font-size:15px;
+  box-shadow:0 8px 18px rgba(20,50,90,.13);
+  z-index:5;
+}
+.ring-label.l3{top:6%;background:#f97316}
+.ring-label.l2{top:15%;background:#229a45}
+.ring-label.l1{top:32%;background:#2f73ff}
+.center-node{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:136px;height:136px;border-radius:50%;
+  background:linear-gradient(150deg,#1f65ee,#4a94ff);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  color:#fff;
+  font-weight:900;
+  box-shadow:0 16px 30px rgba(47,115,255,.25);
+  z-index:4;
+  border:8px solid rgba(255,255,255,.86);
+}
+.center-node b{font-size:29px;line-height:1.15}
+.center-node span{font-size:14px;line-height:1.7}
+#linkLayer{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:3;
+  pointer-events:none;
+}
+.node{
+  position:absolute;
+  width:74px;
+  min-height:86px;
+  background:#fff;
+  border:1px solid #cdd9ef;
+  border-radius:10px;
+  box-shadow:0 9px 20px rgba(15,35,80,.11);
+  z-index:6;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:7px 5px;
+  cursor:grab;
+  user-select:none;
+  transition:box-shadow .12s, transform .12s, border-color .12s;
+}
+.node:hover{
+  transform:translateY(-1px);
+  box-shadow:0 14px 26px rgba(15,35,80,.14);
+}
+.node.selected{
+  border:2px solid var(--blue);
+  box-shadow:0 0 0 4px rgba(47,115,255,.13),0 12px 24px rgba(15,35,80,.13);
+}
+.node.store{border-color:#f3b36a}
+.node.supplier{border-color:#84c894}
+.node.risk-high{box-shadow:0 0 0 3px rgba(239,68,68,.12),0 10px 24px rgba(15,35,80,.12)}
+.node .avatar{width:38px;height:38px}
+.node-label{
+  font-weight:800;
+  font-size:13px;
+  text-align:center;
+  line-height:1.15;
+}
+.node-score{
+  width:100%;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:3px;
+  font-size:10px;
+  color:#6b7894;
+}
+.node-score span{
+  background:#f3f6fb;
+  border-radius:5px;
+  text-align:center;
+  padding:2px 0;
+}
+.toolbar{
+  position:absolute;
+  left:50%;
+  bottom:24px;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:9px 20px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fff;
+  box-shadow:0 10px 22px rgba(25,45,90,.08);
+  z-index:9;
+  color:#344362;
+  font-size:14px;
+  font-weight:700;
+}
+.relation-label{
+  font-size:12px;
+  fill:#334155;
+  paint-order:stroke;
+  stroke:#ffffff;
+  stroke-width:4px;
+  stroke-linejoin:round;
+  cursor:pointer;
+}
+.relation-line{
+  cursor:pointer;
+}
+.line-type-box{
+  margin-top:12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:10px;
+  background:#fbfdff;
+}
+.line-type-title{
+  font-size:13px;
+  font-weight:800;
+  color:#344362;
+  margin-bottom:8px;
+}
+.line-type-row{
+  display:flex;
+  gap:8px;
+}
+.line-type-btn{
+  flex:1;
+  height:32px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:#fff;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:800;
+}
+.line-type-btn.active{
+  color:#fff;
+}
+.line-type-btn.red.active{background:#ef4444;border-color:#ef4444}
+.line-type-btn.green.active{background:#22c55e;border-color:#22c55e}
+.line-type-btn.yellow.active{background:#f59e0b;border-color:#f59e0b}
+.icon-btn{
+  width:24px;height:24px;border-radius:50%;
+  border:1px solid #c6d3e8;
+  color:#5e6c86;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;
+}
+.divider{height:24px;width:1px;background:#d9e2ef}
+.right{
+  padding:20px;
+  overflow:auto;
+}
+.detail-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:8px;
+}
+.close{
+  font-size:26px;color:#5e6c86;cursor:pointer;
+}
+.profile{
+  display:grid;
+  grid-template-columns:70px 1fr;
+  gap:14px;
+  align-items:center;
+  margin:14px 0 16px;
+}
+.profile .avatar{
+  width:68px;height:68px;
+  border:1px solid #b9cdf8;
+}
+.profile-name{
+  font-size:24px;
+  font-weight:900;
+  margin-bottom:7px;
+}
+.tag{
+  display:inline-flex;
+  align-items:center;
+  padding:5px 11px;
+  border-radius:7px;
+  font-size:13px;
+  font-weight:800;
+}
+.tag.blue{background:#eaf2ff;color:#1f65ee}
+.tag.green{background:#edf8ef;color:#188038}
+.tag.orange{background:#fff3e6;color:#c65b00}
+.desc{
+  color:#40506f;
+  line-height:1.85;
+  font-size:15px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.sub-title{
+  margin:18px 0 10px;
+  font-size:16px;
+  font-weight:900;
+}
+.metric-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.metric{
+  min-height:110px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  background:#fff;
+}
+.metric label{
+  color:#65738d;
+  font-size:14px;
+  font-weight:700;
+}
+.metric b{
+  font-size:28px;
+  line-height:1;
+}
+.pill{
+  padding:4px 11px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:900;
+}
+.pill.blue{background:#dbeaff;color:#1f65ee}
+.pill.red{background:#ffe4e4;color:#ef4444}
+.pill.orange{background:#ffe8c7;color:#d97706}
+.pill.green{background:#dcfce7;color:#15803d}
+.advice{
+  border:1.5px solid #78a5ff;
+  background:linear-gradient(180deg,#fff,#f6f9ff);
+  border-radius:10px;
+  padding:16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.advice-main{
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+.target{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:#1f65ee;background:#eaf2ff;font-size:22px;font-weight:900;
+}
+.advice b{display:block;font-size:16px;margin-bottom:4px}
+.advice span{font-size:13px;color:#53617c}
+.note-box{
+  background:#f8fafd;
+  border:1px solid var(--border);
+  border-radius:10px;
+  min-height:90px;
+  padding:15px;
+  color:#596981;
+  line-height:1.75;
+  position:relative;
+  font-size:14px;
+}
+.note-box .edit{
+  position:absolute;right:12px;bottom:10px;color:#5e6c86;font-size:20px;
+}
+.full-btn{
+  margin-top:18px;
+  height:52px;
+  width:100%;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  font-size:15px;
+  font-weight:800;
+  cursor:pointer;
+}
+.flow-box{
+  margin-top:12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fbfdff;
+  padding:12px;
+}
+.flow-row{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;color:#526078;margin:7px 0;
+}
+.flow-row b{color:#1f2f4d}
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(10,20,40,.35);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:50;
+}
+.modal.show{display:flex}
+.modal-card{
+  width:560px;
+  max-width:92vw;
+  background:#fff;
+  border-radius:14px;
+  box-shadow:0 22px 60px rgba(0,0,0,.22);
+  padding:20px;
+}
+.modal-title{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:20px;font-weight:900;margin-bottom:14px;
+}
+.form-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+}
+.field label{
+  display:block;font-size:13px;color:#61708b;font-weight:700;margin-bottom:6px;
+}
+.field input,.field select,.field textarea{
+  width:100%;
+  border:1px solid var(--border);
+  border-radius:9px;
+  height:38px;
+  padding:0 10px;
+  font-family:inherit;
+}
+.field textarea{height:80px;padding:10px;resize:vertical}
+.range-line{
+  display:flex;align-items:center;gap:10px;
+}
+.range-line input{flex:1}
+.range-line output{width:26px;text-align:center;font-weight:900}
+.modal-actions{
+  display:flex;justify-content:flex-end;gap:10px;margin-top:18px;
+}
+.toast{
+  position:fixed;
+  left:50%;
+  top:80px;
+  transform:translateX(-50%);
+  background:#12213f;color:#fff;
+  padding:10px 16px;border-radius:999px;
+  z-index:100;
+  opacity:0;pointer-events:none;
+  transition:.2s;
+}
+.toast.show{opacity:1}
+@media(max-width:1180px){
+  .main{grid-template-columns:1fr;height:auto}
+  #board{height:720px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span><span>干系人分析</span><small>圈层关系画板</small></div>
+    <div class="actions">
+      <button class="btn" id="guideBtn">ⓘ 使用指南</button>
+      <button class="btn" id="clearBtn">🗑 清空画板</button>
+      <button class="btn" id="exportBtn">⇩ 导出</button>
+      <button class="btn primary" id="saveBtn">▣ 保存</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <aside class="left">
+      <section class="left-card flex">
+        <h2 class="section-title">干系人工具箱</h2>
+        <div class="help">◎ 拖拽角色到画布中</div>
+        <div class="role-list" id="roleList"></div>
+      </section>
+      <section class="left-card">
+        <h2 class="section-title">圈层图例</h2>
+        <div class="legend">
+          <div class="legend-row"><span class="dot blue"></span>第一圈：团内关键人</div>
+          <div class="legend-row"><span class="dot green"></span>第二圈：地接供应商</div>
+          <div class="legend-row"><span class="dot orange"></span>第三圈：购物店</div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="panel board-panel">
+      <div class="board-title">圈层关系图 <span>（拖拽节点可调整位置）</span> ⓘ</div>
+      <div id="board">
+        <div class="ring r3"></div>
+        <div class="ring r2"></div>
+        <div class="ring r1"></div>
+        <div class="ring-label l3">第三圈：购物店</div>
+        <div class="ring-label l2">第二圈：地接供应商</div>
+        <div class="ring-label l1">第一圈：团内关键人</div>
+        <svg id="linkLayer"></svg>
+        <div class="center-node"><b>干系人</b><span>关系网络</span><span>流程分析</span></div>
+        <div class="toolbar">
+          <span class="icon-btn" id="zoomOut">−</span>
+          <span id="zoomText">100%</span>
+          <span class="icon-btn" id="zoomIn">＋</span>
+          <span class="divider"></span>
+          <span id="autoLayoutBtn" style="cursor:pointer;">▣ 适应画布</span>
+          <span class="divider"></span>
+          <span id="fullscreenBtn" style="cursor:pointer;">⛶ 全屏</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <div class="detail-head">
+        <h2 class="section-title">干系人详情</h2>
+        <div class="close" id="unselectBtn">×</div>
+      </div>
+      <div id="detail"></div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="editModal">
+  <div class="modal-card">
+    <div class="modal-title">
+      <span>编辑干系人</span>
+      <span class="close" id="modalClose">×</span>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>名称</label><input id="fName"></div>
+      <div class="field"><label>角色</label><select id="fRole"></select></div>
+      <div class="field"><label>圈层</label><select id="fLayer">
+        <option value="inner">第一圈：团内关键人</option>
+        <option value="supplier">第二圈：地接供应商</option>
+        <option value="store">第三圈：购物店</option>
+      </select></div>
+      <div class="field"><label>头像类型</label><select id="fAvatar"></select></div>
+      <div class="field"><label>态度</label><div class="range-line"><input type="range" id="fAttitude" min="1" max="5"><output id="oAttitude"></output></div></div>
+      <div class="field"><label>影响力</label><div class="range-line"><input type="range" id="fInfluence" min="1" max="5"><output id="oInfluence"></output></div></div>
+      <div class="field"><label>利益</label><div class="range-line"><input type="range" id="fInterest" min="1" max="5"><output id="oInterest"></output></div></div>
+      <div class="field"><label>风险</label><div class="range-line"><input type="range" id="fRisk" min="1" max="5"><output id="oRisk"></output></div></div>
+      <div class="field" style="grid-column:1/-1;"><label>备注</label><textarea id="fNote"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="deleteNodeBtn">删除</button>
+      <button class="btn" id="cancelEditBtn">取消</button>
+      <button class="btn primary" id="applyEditBtn">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const roleDefs = [
+    {role:"全陪", layer:"inner", avatar:"femaleA", note:"陪同团队全程执行，影响团队情绪与配合度。"},
+    {role:"领队", layer:"inner", avatar:"maleA", note:"负责团队组织与秩序，影响集合、纪律和团内氛围。"},
+    {role:"业务员", layer:"inner", avatar:"maleGlasses", note:"负责客户开发、客户维护和信息传递，影响客群质量、配合度和现场成交氛围。"},
+    {role:"客户", layer:"inner", avatar:"femaleB", note:"本团真实消费主体，客户质量、购买能力和情绪状态直接影响最终产出。"},
+    {role:"经理", layer:"inner", avatar:"femaleC", note:"负责资源协调与上游沟通，影响业务经理/银行信息质量。"},
+    {role:"导游", layer:"supplier", avatar:"femaleA", note:"现场执行与讲解转化核心，影响客人情绪和购物节奏。"},
+    {role:"重点客人", layer:"inner", avatar:"oldMale", note:"可能成为带头购买者，影响团内跟风效应。"},
+    {role:"破坏客人", layer:"inner", avatar:"curlyMale", note:"可能质疑价格、传播负面情绪或影响别人购买。"},
+    {role:"店长", layer:"store", avatar:"storeMale", note:"购物店现场成交负责人，影响优惠政策和临门一脚。"},
+    {role:"服务商", layer:"supplier", avatar:"maleC", note:"车辆、餐饮、住宿、讲解等履约资源，影响体验稳定性。"}
+  ];
+
+  const layerLabel = {
+    inner:"第一圈：团内关键人",
+    supplier:"第二圈：地接供应商",
+    store:"第三圈：购物店"
+  };
+
+  const avatarOptions = [
+    "femaleA","femaleB","femaleC","maleA","maleB","maleC","maleGlasses","oldMale","curlyMale","storeMale","storeIcon"
+  ];
+
+  let nodes = [];
+  let links = [];
+  let selectedId = null;
+  let dragState = null;
+  let zoom = 1;
+  let nodeSeed = 1;
+  let linkSeed = 1;
+  let connectMode = false;
+  let connectFromId = null;
+  let currentLineColor = "green";
+
+  const board = document.getElementById("board");
+  const linkLayer = document.getElementById("linkLayer");
+  const roleList = document.getElementById("roleList");
+  const detail = document.getElementById("detail");
+  const modal = document.getElementById("editModal");
+  const pageParams = new URLSearchParams(location.search);
+  const currentTeamName = pageParams.get("teamName") || "未命名团队";
+  const stakeholderStorageKey = `stakeholder_layer_board_v4_${safeFileName(currentTeamName)}`;
+
+
+  function lineColorValue(type){
+    if(type === "red") return "#ef4444";
+    if(type === "yellow") return "#f59e0b";
+    return "#22c55e";
+  }
+
+  function lineColorName(type){
+    if(type === "red") return "红色";
+    if(type === "yellow") return "黄色";
+    return "绿色";
+  }
+
+  function svgAvatar(type){
+    const hair = {
+      femaleA:"#1f2937", femaleB:"#111827", femaleC:"#3f2e28",
+      maleA:"#111827", maleB:"#1f2937", maleC:"#202939", maleGlasses:"#2b2b2b",
+      oldMale:"#d1d5db", curlyMale:"#111827", storeMale:"#111827"
+    }[type] || "#1f2937";
+    const suit = {
+      femaleA:"#1f7a5c", femaleB:"#1e3a8a", femaleC:"#374151",
+      maleA:"#1e3a8a", maleB:"#334155", maleC:"#0f766e", maleGlasses:"#1f2937",
+      oldMale:"#6b7280", curlyMale:"#374151", storeMale:"#1e3a8a"
+    }[type] || "#334155";
+
+    if(type === "storeIcon"){
+      return `<svg viewBox="0 0 64 64"><rect x="11" y="27" width="42" height="26" rx="3" fill="#e8eef8" stroke="#344362" stroke-width="3"/><path d="M12 18h40l4 10H8z" fill="#344362"/><path d="M14 18h36l2 7H12z" fill="#c7d5ea"/><rect x="18" y="35" width="12" height="18" fill="#fff"/><rect x="34" y="35" width="13" height="10" fill="#fff"/></svg>`
+    }
+
+    const glasses = type==="maleGlasses" ? `<circle cx="25" cy="28" r="5" fill="none" stroke="#111827" stroke-width="1.5"/><circle cx="39" cy="28" r="5" fill="none" stroke="#111827" stroke-width="1.5"/><line x1="30" y1="28" x2="34" y2="28" stroke="#111827" stroke-width="1.5"/>` : "";
+    const old = type==="oldMale";
+    const curly = type==="curlyMale";
+    const female = type.startsWith("female");
+    const hairShape = female
+      ? `<path d="M16 31c0-14 8-21 16-21s16 7 16 21v11H16z" fill="${hair}"/>`
+      : curly
+        ? `<circle cx="18" cy="22" r="5" fill="${hair}"/><circle cx="25" cy="17" r="6" fill="${hair}"/><circle cx="32" cy="16" r="6" fill="${hair}"/><circle cx="40" cy="18" r="6" fill="${hair}"/><circle cx="47" cy="23" r="5" fill="${hair}"/>`
+        : `<path d="M18 24c2-10 10-15 21-11 6 2 8 7 8 13-7-6-17-7-29-2z" fill="${hair}"/>`;
+    return `<svg viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="32" fill="#f5f8ff"/>
+      ${hairShape}
+      <circle cx="32" cy="30" r="15" fill="#ffd8bd"/>
+      <path d="M18 53c2-10 10-16 14-16s12 6 14 16z" fill="${suit}"/>
+      <path d="M27 41h10l-5 7z" fill="#fff"/>
+      <circle cx="26" cy="29" r="1.7" fill="#111827"/><circle cx="38" cy="29" r="1.7" fill="#111827"/>
+      ${glasses}
+      <path d="M27 35c3 2 7 2 10 0" fill="none" stroke="#9a4b35" stroke-width="1.5" stroke-linecap="round"/>
+      ${old ? '<path d="M17 24c4-9 14-13 28-4" fill="none" stroke="#d1d5db" stroke-width="5" stroke-linecap="round"/>' : ''}
+    </svg>`;
+  }
+
+  function scoreLabel(v, type){
+    v = Number(v);
+    if(type==="risk"){
+      if(v>=4) return {text:"较高", cls:"red"};
+      if(v===3) return {text:"中等", cls:"orange"};
+      return {text:"较低", cls:"green"};
+    }
+    if(v>=5) return {text:"很高", cls:"blue"};
+    if(v===4) return {text:"较高", cls:"blue"};
+    if(v===3) return {text:"中等", cls:"orange"};
+    return {text:"偏低", cls:"red"};
+  }
+
+  function strategy(n){
+    if(n.risk >= 4 && n.influence >= 4) return ["高风险处理：", "先控风险，再谈转化"];
+    if(n.attitude <= 2 && n.influence >= 4) return ["重点经营：", "先改善态度，再放大影响力"];
+    if(n.interest >= 4 && n.influence >= 4) return ["重点经营：", "保持沟通，强化利益绑定"];
+    if(n.risk >= 4) return ["风险预警：", "提前沟通，防止负面扩散"];
+    return ["保持观察：", "持续记录信息流和情绪流"];
+  }
+
+  function layerClass(layer){
+    return layer==="store" ? "store" : layer==="supplier" ? "supplier" : "inner";
+  }
+
+  function addNodeFromDef(def, x, y){
+    const node = {
+      id:"n"+nodeSeed++,
+      name:def.role,
+      role:def.base || def.role,
+      displayRole:def.role,
+      layer:def.layer,
+      avatar:def.avatar,
+      attitude:def.role==="业务员" ? 2 : def.role==="破坏客人" ? 1 : 4,
+      influence:def.role==="业务员" ? 4 : def.role==="重点客人" ? 5 : def.role==="经理" ? 5 : 3,
+      interest:def.role==="业务员" ? 5 : def.role==="店长" ? 5 : 4,
+      risk:def.role==="业务员" ? 3 : def.role==="破坏客人" ? 5 : 2,
+      note:def.note || "",
+      x:x ?? 100,
+      y:y ?? 100
+    };
+    nodes.push(node);
+    selectedId = node.id;
+    render();
+  }
+
+  function boardCenter(){
+    return {x:board.clientWidth/2, y:board.clientHeight/2};
+  }
+
+  function autoLayout(){
+    const c = boardCenter();
+    const groups = {
+      inner:nodes.filter(n=>n.layer==="inner"),
+      supplier:nodes.filter(n=>n.layer==="supplier"),
+      store:nodes.filter(n=>n.layer==="store")
+    };
+    const radius = {
+      inner: Math.min(board.clientWidth, board.clientHeight) * .23,
+      supplier: Math.min(board.clientWidth, board.clientHeight) * .34,
+      store: Math.min(board.clientWidth, board.clientHeight) * .43
+    };
+    Object.keys(groups).forEach(layer=>{
+      const arr = groups[layer];
+      arr.forEach((n,i)=>{
+        const angle = -Math.PI/2 + 2*Math.PI*i/Math.max(arr.length,1);
+        n.x = c.x + Math.cos(angle)*radius[layer] - 37;
+        n.y = c.y + Math.sin(angle)*radius[layer] - 43;
+      });
+    });
+    render();
+  }
+
+  function render(){
+    board.querySelectorAll(".node").forEach(el=>el.remove());
+    nodes.forEach(n=>{
+      const el = document.createElement("div");
+      el.className = `node ${layerClass(n.layer)} ${n.risk>=4 ? "risk-high":""} ${n.id===selectedId?"selected":""}`;
+      el.dataset.id = n.id;
+      el.style.left = n.x + "px";
+      el.style.top = n.y + "px";
+      el.style.transform = `scale(${zoom})`;
+      el.style.transformOrigin = "center";
+      el.innerHTML = `
+        <div class="avatar">${svgAvatar(n.avatar)}</div>
+        <div class="node-label">${escapeHtml(n.name)}</div>
+        <div class="node-score">
+          <span>态${n.attitude}</span><span>影${n.influence}</span><span>利${n.interest}</span><span>险${n.risk}</span>
+        </div>`;
+      attachNodeEvents(el);
+      board.appendChild(el);
+    });
+    renderLinks();
+    renderDetail();
+    document.getElementById("zoomText").textContent = Math.round(zoom*100)+"%";
+  }
+
+
+  function attachNodeEvents(el){
+    el.addEventListener("pointerdown", e=>{
+      if(e.button!==0) return;
+      const id = el.dataset.id;
+      selectedId = id;
+
+      if(connectMode){
+        e.preventDefault();
+        handleNodeConnect(id);
+        render();
+        return;
+      }
+
+      const n = nodes.find(x=>x.id===id);
+      dragState = {id, sx:e.clientX, sy:e.clientY, ox:n.x, oy:n.y, moved:false};
+      el.setPointerCapture(e.pointerId);
+      render();
+    });
+    el.addEventListener("pointermove", e=>{
+      if(connectMode) return;
+      if(!dragState || dragState.id !== el.dataset.id) return;
+      const n = nodes.find(x=>x.id===dragState.id);
+      const dx = (e.clientX - dragState.sx) / zoom;
+      const dy = (e.clientY - dragState.sy) / zoom;
+      if(Math.abs(dx)+Math.abs(dy)>3) dragState.moved = true;
+      n.x = Math.max(0, Math.min(board.clientWidth-74, dragState.ox + dx));
+      n.y = Math.max(0, Math.min(board.clientHeight-86, dragState.oy + dy));
+      el.style.left = n.x+"px";
+      el.style.top = n.y+"px";
+      renderLinks();
+    });
+    el.addEventListener("pointerup", e=>{
+      if(connectMode) return;
+      const moved = dragState?.moved;
+      dragState = null;
+      if(!moved) render();
+    });
+    el.addEventListener("dblclick", e=>{
+      e.stopPropagation();
+      if(connectMode) return;
+      selectedId = el.dataset.id;
+      openEdit();
+    });
+  }
+
+  function handleNodeConnect(nodeId){
+    if(!connectFromId){
+      connectFromId = nodeId;
+      const fromNode = nodes.find(n=>n.id===nodeId);
+      showToast(`已选择起点：${fromNode?.name || ""}，请再点击一个终点节点`);
+      return;
+    }
+
+    if(connectFromId === nodeId){
+      connectFromId = null;
+      showToast("已取消本次连线");
+      return;
+    }
+
+    const fromNode = nodes.find(n=>n.id===connectFromId);
+    const toNode = nodes.find(n=>n.id===nodeId);
+
+    const defaultLabel = `${fromNode?.name || ""} → ${toNode?.name || ""}`;
+    const label = window.prompt("请输入关系名称，例如：业务员→重点客人、信息传递、情绪影响", defaultLabel);
+
+    if(label === null){
+      connectFromId = null;
+      showToast("已取消本次连线");
+      return;
+    }
+
+    const duplicate = links.find(l => l.from === connectFromId && l.to === nodeId && l.label === label.trim());
+    if(duplicate){
+      connectFromId = null;
+      showToast("相同连线已存在");
+      return;
+    }
+
+    links.push({
+      id: "l" + linkSeed++,
+      from: connectFromId,
+      to: nodeId,
+      label: (label || defaultLabel).trim(),
+      color: currentLineColor
+    });
+    connectFromId = null;
+    showToast("已创建连线");
+  }
+
+
+  function renderLinks(){
+    linkLayer.innerHTML = "";
+    return;
+    const defs = `<defs>
+      <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#ef4444"/></marker>
+      <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#22c55e"/></marker>
+      <marker id="arrowYellow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#f59e0b"/></marker>
+    </defs>`;
+    let svgHtml = defs;
+
+    // 只显示用户手动创建的角色关系线，不再默认连接中心圆
+    links.forEach((l, idx)=>{
+      const a = nodes.find(n=>n.id===l.from), b = nodes.find(n=>n.id===l.to);
+      if(!a || !b) return;
+      const x1=a.x+37, y1=a.y+43, x2=b.x+37, y2=b.y+43;
+      const curve = Math.min(y1, y2) - 40;
+      const pathId = `relPath_${idx}_${l.id}`;
+      const lineType = l.color || "green";
+      const color = lineColorValue(lineType);
+      const marker = lineType === "red" ? "arrowRed" : lineType === "yellow" ? "arrowYellow" : "arrowGreen";
+      svgHtml += `<path id="${pathId}" class="relation-line" data-link-id="${l.id}" d="M${x1},${y1} Q${(x1+x2)/2},${curve} ${x2},${y2}" fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="6 4" opacity=".95" marker-end="url(#${marker})"/>`;
+      svgHtml += `<text class="relation-label" data-link-id="${l.id}">
+        <textPath href="#${pathId}" startOffset="50%" text-anchor="middle">${escapeHtml(l.label || "关系")}</textPath>
+      </text>`;
+    });
+
+    linkLayer.innerHTML = svgHtml;
+
+    // 双击连线或文字删除关系
+    linkLayer.querySelectorAll(".relation-line, .relation-label").forEach(el=>{
+      el.addEventListener("dblclick", e=>{
+        e.stopPropagation();
+        const linkId = el.getAttribute("data-link-id");
+        const rel = links.find(l=>l.id===linkId);
+        if(!rel) return;
+        const ok = confirm(`确定删除连线：${rel.label} 吗？`);
+        if(ok){
+          links = links.filter(l=>l.id!==linkId);
+          renderLinks();
+          showToast("已删除连线");
+        }
+      });
+    });
+  }
+
+  function renderDetail(){
+    const n = nodes.find(x=>x.id===selectedId) || nodes[0];
+    if(!n){
+      detail.innerHTML = `<div class="desc">请从左侧拖拽角色到画布，或点击已有节点查看详情。</div>`;
+      return;
+    }
+    selectedId = n.id;
+    const s = strategy(n);
+    const tagCls = n.layer==="store" ? "orange" : n.layer==="supplier" ? "green" : "blue";
+    const m1 = scoreLabel(n.attitude);
+    const m2 = scoreLabel(n.influence);
+    const m3 = scoreLabel(n.interest);
+    const m4 = scoreLabel(n.risk,"risk");
+    detail.innerHTML = `
+      <div class="profile">
+        <div class="avatar">${svgAvatar(n.avatar)}</div>
+        <div>
+          <div class="profile-name">${escapeHtml(n.name)}</div>
+          <div class="tag ${tagCls}">${layerLabel[n.layer]}</div>
+        </div>
+      </div>
+      <div class="desc">${escapeHtml(n.note || "暂无备注。")}</div>
+
+      <div class="flow-box">
+        <div class="flow-row"><b>信息流位置</b><span>${flowPosition(n)}</span></div>
+        <div class="flow-row"><b>情绪流状态</b><span>${emotionStatus(n)}</span></div>
+      </div>
+
+      <div class="sub-title">关键指标</div>
+      <div class="metric-grid">
+        <div class="metric"><label>态度</label><b>${n.attitude}</b><span class="pill ${m1.cls}">${m1.text}</span></div>
+        <div class="metric"><label>影响力</label><b>${n.influence}</b><span class="pill ${m2.cls}">${m2.text}</span></div>
+        <div class="metric"><label>利益</label><b>${n.interest}</b><span class="pill ${m3.cls}">${m3.text}</span></div>
+        <div class="metric"><label>风险</label><b>${n.risk}</b><span class="pill ${m4.cls}">${m4.text}</span></div>
+      </div>
+
+      <div class="sub-title">策略建议</div>
+      <div class="advice">
+        <div class="advice-main">
+          <div class="target">◎</div>
+          <div><b>${s[0]}</b><span>${s[1]}</span></div>
+        </div>
+        <span style="color:#f6b73c;font-size:22px;">★</span>
+      </div>
+
+      <div class="sub-title">备注</div>
+      <div class="note-box">${escapeHtml(noteSuggestion(n))}<span class="edit">✎</span></div>
+
+      <button class="full-btn" id="openEditBtn">✎ 编辑该干系人</button>
+      <button class="full-btn" id="deleteSelectedBtn" style="color:#ef4444;">🗑 删除该角色</button>
+    `;
+    document.getElementById("openEditBtn").onclick = openEdit;
+    document.getElementById("deleteSelectedBtn").onclick = ()=>{
+      if(confirm(`确定删除角色：${n.name} 吗？相关连线也会删除。`)){
+        nodes = nodes.filter(x=>x.id!==n.id);
+        links = links.filter(l=>l.from!==n.id && l.to!==n.id);
+        selectedId = nodes[0]?.id || null;
+        render();
+        showToast("已删除角色");
+      }
+    };
+  }
+
+  function flowPosition(n){
+    if(n.displayRole?.includes("业务员") || n.name.includes("业务员")) return "保险/银行经理 → 客人信息";
+    if(n.name.includes("客户")) return "客人真实画像 → 现场消费行为";
+    if(n.name.includes("经理")) return "上游协调 → 地接社";
+    if(n.name.includes("导游")) return "导管 → 导游执行";
+    if(n.name.includes("服务商")) return "地接资源 → 履约体验";
+    if(n.name.includes("店长")) return "购物店 → 成交转化";
+    if(n.name.includes("客人")) return "客群内部 → 购买情绪";
+    return "流程节点";
+  }
+
+  function emotionStatus(n){
+    if(n.attitude >= 4 && n.risk <= 2) return "正向，利于协作";
+    if(n.attitude <= 2 && n.influence >= 4) return "容易向下游传递压力";
+    if(n.risk >= 4) return "负面情绪需提前处理";
+    return "中性，持续观察";
+  }
+
+  function noteSuggestion(n){
+    if(n.name.includes("业务员") && n.attitude <= 2) return "近期配合意愿一般，应先建立信任、明确利益点，再要求提供更真实的客群信息。";
+    if(n.name.includes("客户")) return "重点记录客户真实画像、购买能力、同行关系和现场情绪，判断其是否符合本团预期类型。";
+    if(n.name.includes("破坏客人")) return "建议导游和领队提前识别，避免其在车上或店内扩散负面判断。";
+    if(n.name.includes("重点客人")) return "重点观察其购买意愿，若其先开单，可能带动团内跟风效应。";
+    if(n.name.includes("店长")) return "需要提前沟通接待策略、优惠边界和成交节奏。";
+    if(n.name.includes("服务商")) return "服务稳定性会影响客户体验，需提前确认车辆、餐饮、住宿和讲解标准。";
+    return "记录该节点在信息流和情绪流中的表现，用于接团前判断和团后复盘。";
+  }
+
+  function nextAvatar(current){
+    const idx = avatarOptions.indexOf(current);
+    return avatarOptions[(idx+1) % avatarOptions.length];
+  }
+
+  function openEdit(){
+    const n = nodes.find(x=>x.id===selectedId);
+    if(!n) return;
+    document.getElementById("fName").value = n.name;
+    document.getElementById("fRole").value = n.role;
+    document.getElementById("fLayer").value = n.layer;
+    document.getElementById("fAvatar").value = n.avatar;
+    document.getElementById("fAttitude").value = n.attitude;
+    document.getElementById("fInfluence").value = n.influence;
+    document.getElementById("fInterest").value = n.interest;
+    document.getElementById("fRisk").value = n.risk;
+    document.getElementById("fNote").value = n.note;
+    updateOutputs();
+    modal.classList.add("show");
+  }
+
+  function updateOutputs(){
+    ["Attitude","Influence","Interest","Risk"].forEach(k=>{
+      document.getElementById("o"+k).value = document.getElementById("f"+k).value;
+    });
+  }
+
+  function applyEdit(){
+    const n = nodes.find(x=>x.id===selectedId);
+    if(!n) return;
+    n.name = document.getElementById("fName").value || "未命名";
+    n.role = document.getElementById("fRole").value || n.name;
+    n.displayRole = n.name;
+    n.layer = document.getElementById("fLayer").value;
+    n.avatar = document.getElementById("fAvatar").value;
+    n.attitude = Number(document.getElementById("fAttitude").value);
+    n.influence = Number(document.getElementById("fInfluence").value);
+    n.interest = Number(document.getElementById("fInterest").value);
+    n.risk = Number(document.getElementById("fRisk").value);
+    n.note = document.getElementById("fNote").value;
+    modal.classList.remove("show");
+    render();
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[s]));
+  }
+
+  function showToast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 1800);
+  }
+
+  function csvCell(value){
+    const text = value === undefined || value === null ? "" : String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function safeFileName(value){
+    return String(value || "未命名团队")
+      .replace(/[\\/:*?"<>|]/g, "_")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80) || "未命名团队";
+  }
+
+  async function saveCsvFile(blob, fileName){
+    if (window.showDirectoryPicker) {
+      try {
+        const replayRoot = await window.showDirectoryPicker({
+          mode: "readwrite",
+          id: "replay-folder",
+          startIn: "desktop",
+        });
+        const teamFolder = await replayRoot.getDirectoryHandle(safeFileName(currentTeamName), { create: true });
+        const fileHandle = await teamFolder.getFileHandle(fileName, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        showToast(`已导出到复盘文件夹：${safeFileName(currentTeamName)}`);
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function exportData(){
+    const header = ["姓名","角色","态度","影响力","风险","备注"];
+    const rows = nodes.map(n => [
+      n.name || "",
+      n.role || n.displayRole || "",
+      n.attitude ?? "",
+      n.influence ?? "",
+      n.risk ?? "",
+      n.note || ""
+    ]);
+    const csv = [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+    await saveCsvFile(blob, `${safeFileName(currentTeamName)}_干系人分析表.csv`);
+  }
+
+  function saveLocal(){
+    localStorage.setItem(stakeholderStorageKey, JSON.stringify({nodes,links,nodeSeed,linkSeed,teamName:currentTeamName}));
+    showToast("已保存到当前浏览器");
+  }
+
+  function loadLocal(){
+    try{
+      const raw = localStorage.getItem(stakeholderStorageKey);
+      if(!raw) return false;
+      const data = JSON.parse(raw);
+      nodes = data.nodes || [];
+      links = data.links || [];
+      nodeSeed = data.nodeSeed || (nodes.length+1);
+      linkSeed = data.linkSeed || (links.length+1);
+      selectedId = nodes[0]?.id || null;
+      return nodes.length > 0;
+    }catch(e){return false}
+  }
+
+  function initToolbox(){
+    roleDefs.forEach(def=>{
+      const item = document.createElement("div");
+      item.className = "role-item";
+      item.draggable = true;
+      item.innerHTML = `<div class="avatar">${svgAvatar(def.avatar)}</div><div class="role-name">${def.role}</div><div class="grip">⋮⋮</div>`;
+      item.addEventListener("dragstart", e=>{
+        e.dataTransfer.setData("application/json", JSON.stringify(def));
+      });
+      item.addEventListener("click", ()=>{
+        addNodeFromDef(def);
+        autoLayout();
+      });
+      roleList.appendChild(item);
+    });
+
+    const roleSelect = document.getElementById("fRole");
+    roleDefs.forEach(def=>{
+      const op = document.createElement("option");
+      op.value = def.base || def.role;
+      op.textContent = def.role;
+      roleSelect.appendChild(op);
+    });
+
+    const avSelect = document.getElementById("fAvatar");
+    avatarOptions.forEach(a=>{
+      const op = document.createElement("option");
+      op.value = a;
+      op.textContent = a;
+      avSelect.appendChild(op);
+    });
+  }
+
+  function initDemo(){
+    [
+      {role:"业务员", x:.38, y:.30},
+      {role:"客户", x:.62, y:.30},
+      {role:"领队", x:.36, y:.50},
+      {role:"全陪", x:.66, y:.50},
+      {role:"重点客人", x:.43, y:.67},
+      {role:"破坏客人", x:.62, y:.67},
+      {role:"经理", x:.51, y:.77},
+      {role:"导游", x:.20, y:.48},
+      {role:"服务商", x:.82, y:.48},
+      {role:"店长", x:.82, y:.18},
+      {role:"店长", x:.20, y:.76},
+      {role:"店长", x:.82, y:.76},
+    ].forEach((it, idx)=>{
+      const def = roleDefs.find(d=>d.role===it.role) || roleDefs.find(d=>d.role==="店长");
+      addNodeFromDef(def, board.clientWidth*it.x-37, board.clientHeight*it.y-43);
+      const n = nodes[nodes.length-1];
+      if(it.role==="店长") n.name = "店长 " + ["A","B","C"][idx-9];
+      if(it.role==="业务员B") selectedId = n.id;
+    });
+    const byName = (name) => nodes.find(n=>n.name===name);
+    const pushLink = (from, to, label) => {
+      if(from && to) links.push({id:"l"+linkSeed++, from:from.id, to:to.id, label, color:["green","red","yellow"][links.length % 3]});
+    };
+    pushLink(byName("业务员A"), byName("重点客人"), "业务员 → 客户");
+    pushLink(byName("业务员B"), byName("全陪"), "业务员 → 全陪");
+    pushLink(byName("领队"), byName("导游"), "领队 → 导游");
+    pushLink(byName("店长 A"), byName("导游"), "店长A → 导游");
+    selectedId = nodes.find(n=>n.name==="业务员B")?.id || nodes[0]?.id;
+    render();
+  }
+
+  board.addEventListener("dragover", e=>e.preventDefault());
+  board.addEventListener("drop", e=>{
+    e.preventDefault();
+    try{
+      const def = JSON.parse(e.dataTransfer.getData("application/json"));
+      const rect = board.getBoundingClientRect();
+      addNodeFromDef(def, e.clientX-rect.left-37, e.clientY-rect.top-43);
+    }catch(err){}
+  });
+
+  document.getElementById("autoLayoutBtn").onclick = autoLayout;
+  document.getElementById("saveBtn").onclick = saveLocal;
+  document.getElementById("exportBtn").onclick = exportData;
+
+
+
+  document.getElementById("clearBtn").onclick = ()=>{
+    if(confirm("确定清空当前画板吗？")){
+      nodes=[]; links=[]; selectedId=null; localStorage.removeItem(stakeholderStorageKey); render();
+    }
+  };
+  document.getElementById("guideBtn").onclick = ()=>{
+    alert("使用方法：\\n1. 左侧拖拽角色到画布。\\n2. 单击节点查看详情。\\n3. 双击节点编辑态度、影响力、利益、风险。\\n4. 拖拽节点可调整位置。\\n5. 点击保存可保存到当前浏览器。\\n6. 点击导出可下载姓名、角色、态度、影响力、风险、备注表格。");
+  };
+  document.getElementById("unselectBtn").onclick = ()=>{ selectedId=null; renderDetail(); };
+  document.getElementById("zoomIn").onclick = ()=>{ zoom=Math.min(1.3, zoom+.1); render(); };
+  document.getElementById("zoomOut").onclick = ()=>{ zoom=Math.max(.7, zoom-.1); render(); };
+  document.getElementById("fullscreenBtn").onclick = ()=>{ board.requestFullscreen?.(); };
+  document.getElementById("modalClose").onclick = ()=>modal.classList.remove("show");
+  document.getElementById("cancelEditBtn").onclick = ()=>modal.classList.remove("show");
+  document.getElementById("applyEditBtn").onclick = applyEdit;
+  document.getElementById("deleteNodeBtn").onclick = ()=>{
+    if(!selectedId) return;
+    nodes = nodes.filter(n=>n.id!==selectedId);
+    links = links.filter(l=>l.from!==selectedId && l.to!==selectedId);
+    selectedId = nodes[0]?.id || null;
+    modal.classList.remove("show");
+    render();
+  };
+  ["fAttitude","fInfluence","fInterest","fRisk"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", updateOutputs);
+  });
+
+  initToolbox();
+  if(!loadLocal()) render();
+  else render();
+})();
+</script>
+</body>
+</html>
+
+
